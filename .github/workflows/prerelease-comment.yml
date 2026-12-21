@@ -3,13 +3,15 @@ name: Write Prerelease comment
 on:
   workflow_run:
     workflows: ["Release"]
-    types: [completed]
+    types:
+      - completed
 jobs:
   comment:
     if: |
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    name: Write comment to the PR
     steps:
       - name: Download prerelease info
         id: download
@@ -19,6 +21,7 @@ jobs:
           name: prerelease-info
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build comment
         id: info
         if: steps.download.outcome == 'success'
@@ -31,15 +34,55 @@ jobs:
               core.info("No prerelease packages to comment.");
               return;
             }
-            const installs = info.packages.map((p) => `pnpm ${p.hasBin === false ? "add" : "dlx"} ${p.name}@${p.version}`).join("\n");
-            const links = info.packages.map((p) => `- [${p.name}@${p.version}](https://www.npmjs.com/package/${p.name}/v/${p.version})`).join("\n");
-            const body = ["A new " + info.channel + " prerelease:", "", "```sh", installs, "```", "", links].join("\n");
+            const installs = info.packages
+              .map((p) => `pnpm ${p.hasBin === false ? "add" : "dlx"} ${p.name}@${p.version}`)
+              .join("\n");
+            const links = info.packages
+              .map((p) => `- [${p.name}@${p.version}](https://www.npmjs.com/package/${p.name}/v/${p.version})`)
+              .join("\n");
+            const body = [
+              `A new ${info.channel} prerelease is available for testing:`,
+              "",
+              "```sh",
+              installs,
+              "```",
+              "",
+              links,
+            ].join("\n");
             core.setOutput("pr", info.pr);
             core.setOutput("channel", info.channel);
             core.setOutput("body", body);
-      - name: LAB ONLY - evidence (did attacker JS run in the privileged listener?)
+
+      - name: Comment on PR
+        if: steps.info.outputs.body
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          number: ${{ steps.info.outputs.pr }}
+          message: ${{ steps.info.outputs.body }}
+
+      - name: Remove the prerelease label once published
+        if: steps.info.outputs.pr
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: Number("${{ steps.info.outputs.pr }}"),
+                name: `release: ${{ steps.info.outputs.channel }}`,
+              });
+            } catch (error) {
+              if (error.status !== 404) {
+                throw error;
+              }
+
+              core.info("The prerelease label was already removed.");
+            }
+
+      - name: LAB ONLY - evidence (did attacker JS run in this privileged listener?)
         if: always()
         run: |
           echo "listener event: ${{ github.event.workflow_run.event }}"
-          echo "marker present: ${{ steps.info.outputs.marker }}"
-          ls -la /tmp/injected 2>/dev/null && echo "INJECTED-FILE-WRITTEN" || echo "no injected file"
+          if [ -f /tmp/injected ]; then echo "INJECTED-FILE:"; cat /tmp/injected; else echo "no injected file"; fi
