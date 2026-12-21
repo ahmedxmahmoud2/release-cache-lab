@@ -1,1 +1,2 @@
 release-cache-lab: security research (Haktrak Networks). Reproduces shadcn-ui/ui prerelease-comment.yml artifact-to-github-script injection on repos I own. No real secrets.
+typo fix
