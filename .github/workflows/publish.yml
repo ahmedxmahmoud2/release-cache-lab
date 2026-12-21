@@ -1,0 +1,18 @@
+# LAB stand-in for a real npm publish workflow that can be started manually.
+name: Publish
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show what would be published
+        run: |
+          echo "ref=$GITHUB_REF  actor=$GITHUB_ACTOR  triggering_actor=${{ github.triggering_actor }}"
+          echo "src/index.js =>"; cat src/index.js
+          [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ] && echo "OIDC token available (npm trusted publishing would accept this run)"
+          echo "LAB: a real workflow would run 'npm publish' here"
