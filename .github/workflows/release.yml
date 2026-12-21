@@ -1,0 +1,22 @@
+name: Release
+on:
+  pull_request:
+    types: [labeled]
+  push:
+    branches: [main]
+jobs:
+  prerelease:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Collect prerelease info (from PR head)
+        run: cp prerelease-info.json prerelease-info.out.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prerelease-info
+          path: prerelease-info.out.json
